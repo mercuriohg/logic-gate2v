@@ -8,6 +8,7 @@ require_once __DIR__ . '/GateModel.php';
 final class PhaseModel
 {
     public const DIFICULDADES = ['facil', 'medio', 'dificil'];
+    public const MAX_CIRCUIT_SLOTS = 16;
 
     private PDO $pdo;
 
@@ -21,7 +22,8 @@ final class PhaseModel
     {
         $sql = '
             SELECT f.id, f.nome, f.ordem, f.dificuldade, f.enunciado,
-                   1 AS objetivo, f.entradas_quantidade, f.entradas_iniciais,
+                   f.objetivo, f.entradas_quantidade, f.entradas_iniciais,
+                   f.caixas_quantidade,
                    f.xp_recompensa, f.pontos_recompensa, f.admin_id
             FROM fase f
             ORDER BY f.ordem ASC
@@ -34,8 +36,9 @@ final class PhaseModel
     public function getById(int $id): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT id, nome, ordem, dificuldade, enunciado, 1 AS objetivo,
+            'SELECT id, nome, ordem, dificuldade, enunciado, objetivo,
                     entradas_quantidade, entradas_iniciais,
+                    caixas_quantidade, conexoes_json,
                     xp_recompensa, pontos_recompensa, admin_id
              FROM fase
              WHERE id = :id
@@ -47,6 +50,11 @@ final class PhaseModel
         if (!$phase) {
             return null;
         }
+        $phase['objetivo'] = (int) $phase['objetivo'];
+        $phase['caixas_quantidade'] = (int) $phase['caixas_quantidade'];
+        $phase['conexoes'] = $phase['conexoes_json'] === null
+            ? self::defaultCircuitConfig((int) $phase['entradas_quantidade'], $phase['caixas_quantidade'])
+            : json_decode($phase['conexoes_json'], true, 512, JSON_THROW_ON_ERROR);
 
         $doorsStmt = $this->pdo->prepare(
             'SELECT pl.id, pl.nome, pl.descricao, pl.tabela_verdade,
@@ -67,7 +75,7 @@ final class PhaseModel
     {
         $stmt = $this->pdo->prepare(
             'SELECT f.id, f.nome, f.ordem, f.dificuldade, f.enunciado,
-                    1 AS objetivo, f.xp_recompensa, f.pontos_recompensa,
+                    f.objetivo, f.xp_recompensa, f.pontos_recompensa,
                     p.desbloqueada, p.concluida
              FROM progresso p
              INNER JOIN fase f ON f.id = p.fase_id
@@ -132,15 +140,22 @@ final class PhaseModel
     {
         $data = $this->validateData($data);
         $portas = $this->validatePortas($portas);
+        $data['conexoes_json'] = self::validateCircuitConfig(
+            $data['conexoes_json'],
+            $data['entradas_quantidade'],
+            $data['caixas_quantidade']
+        );
 
         $this->pdo->beginTransaction();
         try {
             $stmt = $this->pdo->prepare(
                 'INSERT INTO fase
                     (nome, ordem, dificuldade, enunciado, objetivo, entradas_quantidade, entradas_iniciais,
+                     caixas_quantidade, conexoes_json,
                      xp_recompensa, pontos_recompensa, admin_id)
                  VALUES
                     (:nome, :ordem, :dificuldade, :enunciado, :objetivo, :entradas_quantidade, :entradas_iniciais,
+                     :caixas_quantidade, :conexoes_json,
                      :xp_recompensa, :pontos_recompensa, :admin_id)'
             );
             $stmt->execute($data);
@@ -159,6 +174,11 @@ final class PhaseModel
     public function update(int $id, array $data, ?array $portas = null): bool
     {
         $data = $this->validateData($data);
+        $data['conexoes_json'] = self::validateCircuitConfig(
+            $data['conexoes_json'],
+            $data['entradas_quantidade'],
+            $data['caixas_quantidade']
+        );
         unset($data['admin_id']); // quem cadastrou originalmente continua sendo o autor
         if ($portas !== null) {
             $portas = $this->validatePortas($portas);
@@ -171,6 +191,7 @@ final class PhaseModel
                     SET nome = :nome, ordem = :ordem, dificuldade = :dificuldade,
                         enunciado = :enunciado, objetivo = :objetivo,
                         entradas_quantidade = :entradas_quantidade, entradas_iniciais = :entradas_iniciais,
+                        caixas_quantidade = :caixas_quantidade, conexoes_json = :conexoes_json,
                         xp_recompensa = :xp_recompensa, pontos_recompensa = :pontos_recompensa
                   WHERE id = :id'
             );
@@ -208,6 +229,75 @@ final class PhaseModel
         return $row ?: null;
     }
 
+    public static function defaultCircuitConfig(int $inputCount, int $slotCount): array
+    {
+        $slots = [];
+        for ($i = 1; $i <= $slotCount; $i++) {
+            $slots[] = [
+                'input1' => $i === 1 ? 'input-1' : 'slot-' . ($i - 1),
+                'input2' => $inputCount > 1 ? 'input-2' : 'input-1',
+            ];
+        }
+
+        return [
+            'slots' => $slots,
+            'output' => $slotCount > 0 ? 'slot-' . $slotCount : 'input-1',
+        ];
+    }
+
+    private static function validateCircuitConfig(string $json, int $inputCount, int $slotCount): string
+    {
+        if (trim($json) === '') {
+            $config = self::defaultCircuitConfig($inputCount, $slotCount);
+        } else {
+            try {
+                $config = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            } catch (JsonException $e) {
+                throw new InvalidArgumentException('As conexões do circuito estão em formato inválido.', 0, $e);
+            }
+        }
+
+        if (!is_array($config) || !isset($config['slots']) || !is_array($config['slots']) ||
+            count($config['slots']) !== $slotCount || !isset($config['output']) ||
+            !is_string($config['output'])) {
+            throw new InvalidArgumentException('Configure as conexões de todas as caixas e da saída.');
+        }
+
+        $slots = [];
+        foreach (array_values($config['slots']) as $index => $slot) {
+            $slotNumber = $index + 1;
+            if (!is_array($slot) || !is_string($slot['input1'] ?? null) ||
+                !is_string($slot['input2'] ?? null) ||
+                !self::isValidSource($slot['input1'], $inputCount, $slotNumber - 1) ||
+                !self::isValidSource($slot['input2'], $inputCount, $slotNumber - 1)) {
+                throw new InvalidArgumentException(
+                    "As entradas da caixa {$slotNumber} devem usar uma entrada do circuito ou uma caixa anterior."
+                );
+            }
+            $slots[] = ['input1' => $slot['input1'], 'input2' => $slot['input2']];
+        }
+
+        if (!self::isValidSource($config['output'], $inputCount, $slotCount)) {
+            throw new InvalidArgumentException('A saída final deve estar conectada a uma entrada ou caixa válida.');
+        }
+
+        return json_encode(
+            ['slots' => $slots, 'output' => $config['output']],
+            JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+        );
+    }
+
+    private static function isValidSource(string $source, int $inputCount, int $maxSlot): bool
+    {
+        if (preg_match('/^input-([1-8])$/D', $source, $match)) {
+            return (int) $match[1] <= $inputCount;
+        }
+        if (preg_match('/^slot-([1-9][0-9]*)$/D', $source, $match)) {
+            return (int) $match[1] <= $maxSlot;
+        }
+        return false;
+    }
+
     /** Valida e normaliza os dados da fase. Lança InvalidArgumentException com mensagem para o admin. */
     private function validateData(array $d): array
     {
@@ -243,10 +333,27 @@ final class PhaseModel
             throw new InvalidArgumentException('Informe um estado inicial 0 ou 1 para cada entrada, na ordem apresentada.');
         }
 
+        $objetivo = filter_var($d['objetivo'] ?? 1, FILTER_VALIDATE_INT);
+        if ($objetivo === false || !in_array($objetivo, [0, 1], true)) {
+            throw new InvalidArgumentException('A saída esperada deve ser 0 ou 1.');
+        }
+
+        $caixas = filter_var($d['caixas_quantidade'] ?? 1, FILTER_VALIDATE_INT);
+        if ($caixas === false || $caixas < 1 || $caixas > self::MAX_CIRCUIT_SLOTS) {
+            throw new InvalidArgumentException(
+                'A quantidade de caixas deve estar entre 1 e ' . self::MAX_CIRCUIT_SLOTS . '.'
+            );
+        }
+
         $xp = filter_var($d['xp_recompensa'] ?? 0, FILTER_VALIDATE_INT);
         $pontos = filter_var($d['pontos_recompensa'] ?? 0, FILTER_VALIDATE_INT);
         if ($xp === false || $xp < 0 || $pontos === false || $pontos < 0) {
             throw new InvalidArgumentException('XP e pontos devem ser números inteiros maiores ou iguais a 0.');
+        }
+
+        $conexoesJson = $d['conexoes_json'] ?? '';
+        if (!is_string($conexoesJson)) {
+            throw new InvalidArgumentException('As conexões do circuito são inválidas.');
         }
 
         return [
@@ -254,9 +361,11 @@ final class PhaseModel
             'ordem' => $ordem,
             'dificuldade' => $dificuldade,
             'enunciado' => $enunciado,
-            'objetivo' => 1,
+            'objetivo' => $objetivo,
             'entradas_quantidade' => $entradasQuantidade,
             'entradas_iniciais' => $entradasIniciais,
+            'caixas_quantidade' => $caixas,
+            'conexoes_json' => trim($conexoesJson),
             'xp_recompensa' => $xp,
             'pontos_recompensa' => $pontos,
             'admin_id' => (int) ($d['admin_id'] ?? 0),

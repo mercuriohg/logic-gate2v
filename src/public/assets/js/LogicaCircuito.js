@@ -136,6 +136,72 @@
     return { gates: circuitGates, connections };
   }
 
+  function buildSlottedCircuit(inputs, definitions, slotTypes, config) {
+    if (!Array.isArray(inputs) || inputs.length === 0 || !Array.isArray(definitions) ||
+        !Array.isArray(slotTypes) || !config || !Array.isArray(config.slots) ||
+        config.slots.length !== slotTypes.length || typeof config.output !== "string") {
+      throw new Error("A configuração das caixas do circuito está incompleta.");
+    }
+
+    const inventory = new Map();
+    definitions.forEach(({ type, quantity }) => {
+      if (!Object.prototype.hasOwnProperty.call(gates, type) ||
+          !Number.isInteger(quantity) || quantity < 0) {
+        throw new Error(`Configuração inválida para a porta ${type}.`);
+      }
+      inventory.set(type, (inventory.get(type) || 0) + quantity);
+    });
+
+    const selectedCounts = new Map();
+    const circuitGates = [];
+    slotTypes.forEach((type, index) => {
+      if (type === null) return;
+      const count = (selectedCounts.get(type) || 0) + 1;
+      if (!inventory.has(type) || count > inventory.get(type)) {
+        throw new Error(`Não há portas ${type} suficientes para esta seleção.`);
+      }
+      selectedCounts.set(type, count);
+      circuitGates.push({ id: `slot-${index + 1}`, type });
+    });
+
+    function sourceFor(value) {
+      if (typeof value !== "string") {
+        throw new Error("Configure todas as conexões do circuito.");
+      }
+      if (/^input-[1-8]$/.test(value)) {
+        return { kind: "input", id: value };
+      }
+      if (/^slot-[1-9]\d*$/.test(value)) {
+        return { kind: "gate", id: value };
+      }
+      throw new Error("A conexão aponta para uma posição inválida.");
+    }
+
+    const connections = [];
+    let connectionNumber = 0;
+    circuitGates.forEach((gate) => {
+      const slotNumber = Number(gate.id.slice("slot-".length));
+      const slotConfig = config.slots[slotNumber - 1];
+      if (!slotConfig || typeof slotConfig !== "object") {
+        throw new Error(`Configure as conexões da caixa ${slotNumber}.`);
+      }
+      for (let pin = 0; pin < gates[gate.type].inputs; pin += 1) {
+        connections.push({
+          id: `connection-${++connectionNumber}`,
+          source: sourceFor(slotConfig[`input${pin + 1}`]),
+          target: { kind: "gate", id: gate.id, pin },
+        });
+      }
+    });
+    connections.push({
+      id: `connection-${++connectionNumber}`,
+      source: sourceFor(config.output),
+      target: { kind: "led", id: "led", pin: 0 },
+    });
+
+    return { gates: circuitGates, connections };
+  }
+
   function evaluateCircuit(inputs, circuitGates, connections) {
     const inputValues = new Map(inputs.map((input) => [input.id, input.value]));
     const gateMap = new Map(circuitGates.map((gate) => [gate.id, gate]));
@@ -234,5 +300,13 @@
     return { valid: true, output, gateValues };
   }
 
-  return Object.freeze({ gates, gateOrder, evaluateGate, evaluateCircuit, buildConfiguredCircuit, wouldCreateCycle });
+  return Object.freeze({
+    gates,
+    gateOrder,
+    evaluateGate,
+    evaluateCircuit,
+    buildConfiguredCircuit,
+    buildSlottedCircuit,
+    wouldCreateCycle,
+  });
 });

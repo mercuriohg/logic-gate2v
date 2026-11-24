@@ -64,6 +64,48 @@ test("adiciona ao circuito somente as portas clicadas, respeitando o estoque do 
   );
 });
 
+test("calcula circuitos posicionados nas caixas e usa as conexões definidas pelo administrador", () => {
+  const inputs = [
+    { id: "input-1", value: 1 },
+    { id: "input-2", value: 0 },
+  ];
+  const circuit = CircuitLogic.buildSlottedCircuit(
+    inputs,
+    [{ type: "AND", quantity: 1 }, { type: "NOT", quantity: 1 }],
+    ["AND", "NOT"],
+    {
+      slots: [
+        { input1: "input-1", input2: "input-2" },
+        { input1: "slot-1", input2: "input-1" },
+      ],
+      output: "slot-2",
+    }
+  );
+  const result = CircuitLogic.evaluateCircuit(inputs, circuit.gates, circuit.connections);
+
+  assert.deepEqual(circuit.gates.map((gate) => gate.id), ["slot-1", "slot-2"]);
+  assert.equal(result.valid, true);
+  assert.equal(result.output, 1);
+});
+
+test("rejects placing more gates in boxes than the administrator allowed", () => {
+  assert.throws(
+    () => CircuitLogic.buildSlottedCircuit(
+      [{ id: "input-1", value: 1 }],
+      [{ type: "NOT", quantity: 1 }],
+      ["NOT", "NOT"],
+      {
+        slots: [
+          { input1: "input-1", input2: "input-1" },
+          { input1: "slot-1", input2: "input-1" },
+        ],
+        output: "slot-2",
+      }
+    ),
+    /suficientes/
+  );
+});
+
 test("liga uma entrada diretamente ao LED quando a fase não tem portas", () => {
   const inputs = [{ id: "input-1", value: 1 }];
   const circuit = CircuitLogic.buildConfiguredCircuit(inputs, [], []);

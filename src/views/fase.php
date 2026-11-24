@@ -32,7 +32,7 @@ $portasDoCircuito = array_map(
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fases - Logic Gate</title>
-    <link rel="stylesheet" href="/assets/css/style.css?v=2">
+    <link rel="stylesheet" href="/assets/css/style.css?v=7">
 </head>
 <body>
 
@@ -56,9 +56,11 @@ $portasDoCircuito = array_map(
                 json_encode([
                     'phaseId' => (int) $fase['id'],
                     'csrf' => Session::csrfToken(),
-                    'expectedOutput' => 1,
+                    'expectedOutput' => (int) $fase['objetivo'],
                     'initialInputs' => str_split($fase['entradas_iniciais']),
                     'gates' => $portasDoCircuito,
+                    'slotCount' => (int) $fase['caixas_quantidade'],
+                    'connections' => $fase['conexoes'],
                 ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR)
             ?></script>
 
@@ -76,9 +78,9 @@ $portasDoCircuito = array_map(
 
             <div class="circuit-workspace" aria-label="Área de montagem do circuito">
                 <div id="circuit-board" class="circuit-board">
-                    <svg id="circuit-wires" class="circuit-wires" aria-label="Conexões automáticas do circuito"></svg>
+                    <svg id="circuit-wires" class="circuit-wires" aria-label="Conexões definidas pelo administrador"></svg>
                     <div id="circuit-inputs" class="circuit-inputs" aria-label="Entradas binárias"></div>
-                    <div id="circuit-gates" class="circuit-gates" aria-label="Portas definidas pelo administrador"></div>
+                    <div id="circuit-gates" class="circuit-gates" aria-label="Caixas para inserir portas lógicas"></div>
                     <div id="circuit-led" class="circuit-led" aria-live="polite">
                         <span class="circuit-led-light" aria-hidden="true"></span>
                         <span>SAÍDA</span>
@@ -89,7 +91,7 @@ $portasDoCircuito = array_map(
             </div>
 
             <p id="fase-resultado" class="fase-resultado" role="status" aria-live="polite">
-                Clique nas portas disponíveis para adicioná-las ao circuito. Altere as entradas e pressione TEST para obter saída 1.
+                Selecione uma porta na barra inferior e clique em uma caixa vazia. Altere as entradas e pressione TESTAR.
             </p>
             <section id="gate-palette" class="gate-palette" aria-label="Adicionar portas disponíveis ao circuito"></section>
 
@@ -97,15 +99,15 @@ $portasDoCircuito = array_map(
                 <div class="circuit-info-content">
                     <h2>Como montar o circuito</h2>
                     <p><?= nl2br(Http::e($fase['enunciado'])) ?></p>
-                    <p>As portas disponíveis são definidas pelo administrador. Clique em uma porta na faixa inferior para adicioná-la ao circuito; as conexões são refeitas automaticamente. Use × na porta para removê-la.</p>
-                    <p>O botão TEST calcula a saída real pelas portas conectadas. A fase é concluída quando o LED recebe <strong>1</strong>.</p>
+                    <p>Selecione uma porta na barra inferior e clique em uma caixa vazia para inseri-la. Use × na caixa para remover a porta e devolver ao estoque.</p>
+                    <p>As conexões entre entradas, caixas e saída são definidas pelo administrador. A fase é concluída quando o LED recebe <strong><?= (int) $fase['objetivo'] ?></strong>.</p>
                     <p>Use Restaurar entradas para voltar aos estados iniciais configurados para esta fase.</p>
                     <form method="dialog"><button class="btn-admin">Fechar</button></form>
                 </div>
             </dialog>
         </section>
-        <script src="/assets/js/LogicaCircuito.js?v=2" defer></script>
-        <script src="/assets/js/Fase.js?v=2" defer></script>
+        <script src="/assets/js/LogicaCircuito.js?v=4" defer></script>
+        <script src="/assets/js/Fase.js?v=6" defer></script>
 
     <?php else: ?>
         <!-- ============ MAPA DE FASES ============ -->

@@ -96,7 +96,7 @@ final class ProgressModel
             )->execute(['u' => $usuarioId, 'f' => $faseId]);
             $prog = $this->find($usuarioId, $faseId);
 
-            if ($saida !== 1) {
+            if ($saida !== (int) $fase['objetivo']) {
                 $this->pdo->commit();
                 return [
                     'acertou' => false,

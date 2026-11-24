@@ -38,6 +38,7 @@ final class PhaseController
 
         $fase = (new PhaseModel())->getById($faseId);
         unset($fase['admin_id']);
+        unset($fase['conexoes_json']);
         $fase['concluida'] = $item['concluida'];
         $fase['tentativas'] = $item['tentativas'];
         return $fase;

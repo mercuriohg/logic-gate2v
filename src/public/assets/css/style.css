@@ -5,7 +5,7 @@
 @import url("./responsive.css?v=20261118-3");
 @import url("./table.css");
 @import url("./profile.css");
-@import url("./app.css");
+@import url("./app.css?v=7");
 @import url("https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap");
 @font-face {
   font-family: "ArcadeClassic";

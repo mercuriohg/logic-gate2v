@@ -44,42 +44,49 @@
 .circuit-toolbar-group:last-child { justify-content: flex-end; }
 .circuit-toolbar .btn-admin { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 44px; min-height: 42px; padding: 8px 14px; border: 2px solid rgb(145, 12, 185); border-radius: 5px; font-size: 16px; line-height: 1.2; white-space: nowrap; cursor: pointer; }
 .circuit-toolbar-title { overflow: hidden; color: white; font-family: "ArcadeClassic", Arial, sans-serif; font-size: clamp(13px, 2vw, 19px); text-overflow: ellipsis; white-space: nowrap; }
-.circuit-workspace { max-width: 100%; overflow: auto; border: 1px solid rgba(145, 12, 185, 0.65); border-radius: 12px; background: linear-gradient(145deg, rgba(28, 4, 38, 0.88), rgba(0, 0, 0, 0.76)); overscroll-behavior: contain; scrollbar-color: rgb(145, 12, 185) rgba(0, 0, 0, 0.5); }
-.circuit-board { position: relative; width: 100%; min-width: 760px; min-height: 500px; overflow: hidden; background-color: rgba(15, 0, 22, 0.38); background-image: radial-gradient(rgba(185, 90, 220, 0.2) 1px, transparent 1px); background-size: 28px 28px; touch-action: pan-x pan-y; }
+.circuit-workspace { width: 100%; max-width: 100%; overflow: hidden; border: 1px solid rgba(145, 12, 185, 0.65); border-radius: 12px; background: linear-gradient(145deg, rgba(28, 4, 38, 0.88), rgba(0, 0, 0, 0.76)); }
+.circuit-board { position: relative; width: min(940px, 100%); min-width: 0; min-height: 480px; margin-inline: auto; overflow: hidden; background-color: rgba(15, 0, 22, 0.38); background-image: radial-gradient(rgba(185, 90, 220, 0.2) 1px, transparent 1px); background-size: 28px 28px; touch-action: pan-x pan-y; }
 .circuit-wires { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; }
-.circuit-wire { fill: none; stroke: #bf74e5; stroke-width: 4; stroke-linecap: round; pointer-events: none; filter: drop-shadow(0 0 3px rgba(145, 12, 185, 0.8)); }
+.circuit-wire { fill: none; stroke: #d39bff; stroke-width: 5; stroke-linecap: round; pointer-events: none; }
 .circuit-wire-hit { fill: none; stroke: transparent; stroke-width: 18; stroke-linecap: round; pointer-events: stroke; cursor: pointer; }
 .circuit-inputs, .circuit-gates { position: absolute; inset: 0; }
-.circuit-input, .circuit-gate, .circuit-led { position: absolute; z-index: 2; border: 2px solid rgb(145, 12, 185); border-radius: 10px; color: white; background: rgba(9, 0, 14, 0.96); box-shadow: 0 0 12px rgba(145, 12, 185, 0.28); }
-.circuit-input { left: 18px; display: flex; align-items: center; justify-content: space-between; width: 142px; height: 58px; padding: 8px 12px; }
+.circuit-input, .circuit-slot, .circuit-led { position: absolute; z-index: 2; border: 2px solid rgb(145, 12, 185); border-radius: 10px; color: white; background: rgba(9, 0, 14, 0.96); box-shadow: 0 0 12px rgba(145, 12, 185, 0.28); }
+.circuit-input { left: 1.9%; display: flex; align-items: center; justify-content: space-between; width: clamp(108px, 15.1%, 142px); height: 58px; padding: 8px 12px; }
 .circuit-input .circuit-pin-output { position: absolute; right: -9px; top: calc(50% - 9px); margin-right: 0; }
-.circuit-input-label, .circuit-gate-title, .circuit-led > span:not(.circuit-led-light) { font-family: "ArcadeClassic", Arial, sans-serif; font-size: 13px; }
+.circuit-input-label, .circuit-slot-label, .circuit-led > span:not(.circuit-led-light) { font-family: "Pixelify Sans", Arial, sans-serif; font-size: 14px; }
 .circuit-toggle { min-width: 44px; min-height: 38px; border: 1px solid #35c46a; border-radius: 7px; color: white; background: #1e8c46; font: bold 18px "Pixelify Sans", Arial, sans-serif; cursor: pointer; touch-action: manipulation; }
 .circuit-toggle[data-value="0"] { border-color: #9c62ad; background: #32113b; }
-.circuit-gate { width: 118px; min-height: 100px; }
-.circuit-gate-head { display: flex; align-items: center; min-height: 34px; padding: 5px 8px; border-bottom: 1px solid rgba(145, 12, 185, 0.6); }
-.circuit-gate-remove { width: 28px; height: 28px; border: 1px solid #be283c; border-radius: 6px; color: white; background: rgba(190, 40, 60, 0.35); font-size: 18px; cursor: pointer; }
-.circuit-gate-body { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 8px 5px; }
-.circuit-gate-symbol { color: #e6d6ee; font-family: "ArcadeClassic", Arial, sans-serif; font-size: 22px; }
-.circuit-gate-inputs { display: flex; flex-direction: column; justify-content: space-evenly; align-self: stretch; gap: 8px; }
+.circuit-slot { left: 38.3%; display: flex; align-items: center; justify-content: center; width: clamp(96px, 16%, 150px); height: 88px; border: 3px solid rgb(145, 12, 185); }
+.circuit-slot.vazia { border-color: white; color: #5a3370; background: #fff; }
+.circuit-slot-place { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 100%; padding: 6px 12px; border: 0; color: inherit; background: transparent; font: 13px "Pixelify Sans", Arial, sans-serif; cursor: pointer; }
+.circuit-slot-place:hover, .circuit-slot-place:focus-visible { outline: 2px solid #d9a8ee; outline-offset: -4px; }
+.circuit-slot-label { font-size: 13px; }
+.circuit-slot-image { width: clamp(42px, 7.7vw, 72px); height: clamp(32px, 5.1vw, 48px); object-fit: contain; }
+.circuit-slot-inputs .circuit-pin-input { position: absolute; left: -11px; margin: 0; }
+.circuit-slot-inputs .circuit-pin-input:first-child { top: 21px; }
+.circuit-slot-inputs .circuit-pin-input:last-child { top: 57px; }
+.circuit-slot .circuit-pin-output { position: absolute; top: calc(50% - 9px); right: -11px; margin: 0; }
+.circuit-gate-remove { position: absolute; top: -11px; right: -11px; z-index: 3; width: 26px; height: 26px; border: 1px solid #be283c; border-radius: 50%; color: white; background: #72122b; font-size: 18px; line-height: 1; cursor: pointer; }
 .circuit-pin { flex: 0 0 auto; width: 18px; height: 18px; padding: 0; border: 2px solid #f1d8ff; border-radius: 50%; background: #910cb9; }
 .circuit-pin:hover, .circuit-pin:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .circuit-pin-output { margin-right: -14px; }
 .circuit-pin-input { margin-left: -14px; }
 .circuit-pin.selected { box-shadow: 0 0 0 5px rgba(53, 196, 106, 0.55); background: #35c46a; }
 .circuit-gate-value { min-width: 22px; color: #35c46a; font-weight: 700; }
-.circuit-led { top: 50%; right: 24px; display: flex; align-items: center; gap: 9px; min-width: 136px; min-height: 72px; padding: 10px 12px; transform: translateY(-50%); }
+.circuit-slot .circuit-gate-value { position: absolute; right: 8px; bottom: 4px; min-width: 0; font-size: 14px; }
+.circuit-led { right: 2.55%; display: flex; align-items: center; gap: 9px; width: clamp(86px, 14.5%, 136px); min-width: 0; min-height: 72px; padding: 10px 12px; }
 .circuit-led .circuit-pin-input { position: absolute; left: -9px; top: calc(50% - 9px); margin-left: 0; }
 .circuit-led-light { width: 20px; height: 20px; border: 2px solid #8a688f; border-radius: 50%; background: #291a2b; }
 .circuit-led.on .circuit-led-light { border-color: #afffc5; background: #35c46a; box-shadow: 0 0 16px #35c46a; }
 .circuit-led strong { margin-left: auto; font-size: 20px; }
-.gate-palette { display: flex; align-items: stretch; justify-content: center; gap: 12px; max-width: 100%; margin: 12px auto 0; padding: 8px 4px 12px; overflow-x: auto; scrollbar-color: rgb(145, 12, 185) rgba(0, 0, 0, 0.5); }
+.gate-palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); align-items: stretch; gap: 12px; max-width: 100%; margin: 12px auto 0; padding: 8px 4px 12px; }
 .gate-palette-item { display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 78px; padding: 10px 6px; border: 2px solid rgb(145, 12, 185); border-radius: 10px; color: white; background: rgba(0, 0, 0, 0.7); font-family: "Pixelify Sans", Arial, sans-serif; cursor: pointer; }
 .gate-palette-item:hover:not(:disabled), .gate-palette-item:focus-visible:not(:disabled) { box-shadow: 0 0 14px rgba(145, 12, 185, 0.8); transform: translateY(-2px); }
 .gate-palette-symbol { color: #e6d6ee; font: 18px "ArcadeClassic", Arial, sans-serif; }
 .gate-palette-item:disabled { border-color: #4a1a5a; color: #927d98; background: rgba(30, 15, 35, 0.58); cursor: not-allowed; opacity: 0.62; }
-.gate-circuit-item { display: flex; flex: 0 0 116px; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; min-height: 126px; padding: 8px 6px; border: 2px solid rgb(145, 12, 185); border-radius: 10px; color: white; background: rgba(0, 0, 0, 0.7); font-family: "Pixelify Sans", Arial, sans-serif; cursor: pointer; transition: 0.2s; }
+.gate-circuit-item { display: flex; min-width: 0; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px; min-height: 126px; padding: 8px 6px; border: 2px solid rgb(145, 12, 185); border-radius: 10px; color: white; background: rgba(0, 0, 0, 0.7); font-family: "Pixelify Sans", Arial, sans-serif; cursor: pointer; transition: 0.2s; }
 .gate-circuit-item:hover:not(:disabled), .gate-circuit-item:focus-visible:not(:disabled) { transform: translateY(-3px); box-shadow: 0 0 16px rgba(145, 12, 185, 0.7); }
+.gate-circuit-item.selecionada { border-color: #35c46a; box-shadow: 0 0 14px rgba(53, 196, 106, 0.55); }
 .gate-circuit-item:disabled { border-color: #4a1a5a; color: #927d98; background: rgba(30, 15, 35, 0.58); cursor: not-allowed; opacity: 0.55; }
 .gate-circuit-item strong { font-family: "ArcadeClassic", Arial, sans-serif; font-size: 15px; }
 .gate-circuit-image { width: 66px; height: 66px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(145, 12, 185, 0.45)); }
@@ -93,6 +100,14 @@
 .circuit-info-content { display: grid; gap: 14px; padding: 22px; text-align: left; }
 .circuit-info-content h2 { font-family: "ArcadeClassic", Arial, sans-serif; }
 .circuit-info-content p { margin: 0; line-height: 1.6; }
+.circuit-config-fieldset { display: grid; gap: 10px; padding: 12px; border: 1px solid rgba(145, 12, 185, 0.75); border-radius: 8px; color: white; text-align: left; }
+.circuit-config-fieldset legend { padding: 0 6px; font-family: "Pixelify Sans", Arial, sans-serif; }
+.circuit-config-intro { margin: 0; color: #d9c3e3; font-size: 14px; line-height: 1.45; }
+.circuit-connections-slot { display: grid; gap: 8px; padding: 10px; border: 1px solid rgba(145, 12, 185, 0.45); border-radius: 8px; background: rgba(0, 0, 0, 0.35); }
+.circuit-connections-slot h4 { color: #d9a8ee; font-family: "Pixelify Sans", Arial, sans-serif; font-weight: 600; }
+.circuit-connection-row { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(150px, 1.2fr); align-items: center; gap: 10px; color: #e6d6ee; font-family: "Pixelify Sans", Arial, sans-serif; }
+.circuit-connection-row .form-control { width: 100%; }
+.circuit-connections-output { padding-top: 6px; border-top: 1px solid rgba(145, 12, 185, 0.5); }
 @media (max-width: 600px) {
   #fase-play { margin-top: 8px; }
   .circuit-toolbar { grid-template-columns: 1fr auto; gap: 8px; }
@@ -101,11 +116,26 @@
   .circuit-toolbar-group:last-child { justify-content: flex-end; }
   .circuit-toolbar .btn-admin { min-height: 40px; padding: 8px 10px; }
   .circuit-workspace { border-radius: 9px; }
-  .circuit-board { min-height: 430px; }
-  .gate-palette { justify-content: flex-start; }
-  .gate-circuit-item { flex-basis: 100px; min-height: 116px; }
-  .gate-circuit-image { width: 58px; height: 58px; }
+  .circuit-board { min-height: 480px; }
+  .circuit-input { width: clamp(88px, 15.1%, 142px); padding: 6px; }
+  .circuit-input-label { font-size: clamp(9px, 3vw, 14px); }
+  .circuit-toggle { min-width: 30px; min-height: 32px; font-size: 16px; }
+  .circuit-slot { width: clamp(88px, 16%, 150px); height: 76px; }
+  .circuit-slot-image { width: clamp(32px, 7.7vw, 72px); height: clamp(26px, 5.1vw, 48px); }
+  .circuit-slot-inputs .circuit-pin-input:first-child { top: 17px; }
+  .circuit-slot-inputs .circuit-pin-input:last-child { top: 45px; }
+  .circuit-slot .circuit-pin-output { right: -9px; }
+  .circuit-pin { width: 14px; height: 14px; }
+  .circuit-input .circuit-pin-output { right: -7px; top: calc(50% - 7px); }
+  .circuit-led { right: 1%; width: clamp(78px, 14.5%, 136px); gap: 3px; padding: 8px 4px; }
+  .circuit-led .circuit-pin-input { left: -9px; top: calc(50% - 7px); }
+  .circuit-led-light { width: 14px; height: 14px; flex: 0 0 14px; }
+  .circuit-led > span:not(.circuit-led-light) { font-size: clamp(9px, 3vw, 14px); }
+  .circuit-led strong { font-size: 16px; }
+  .gate-circuit-item { min-height: 116px; }
+  .gate-circuit-image { width: clamp(42px, 12vw, 58px); height: clamp(42px, 12vw, 58px); }
   .circuit-info-content { padding: 18px 14px; }
+  .circuit-connection-row { grid-template-columns: 1fr; gap: 4px; }
 }
 
 /* ---------- Home ---------- */
@@ -114,12 +144,21 @@
 .home-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 
 /* ---------- Mapa de fases em trilha ---------- */
-.trilha { max-width: 640px; margin: 10px auto 30px; padding: 0 12px; }
+.trilha { max-width: 680px; margin: 10px auto 30px; padding: 0 12px; }
 .trilha svg { width: 100%; height: auto; display: block; overflow: visible; }
 .trilha-vazia { color: white; text-align: center; margin: 40px auto; font-family: "Pixelify Sans", Arial, sans-serif; }
 .trilha-progresso { color: white; text-align: center; margin-bottom: 18px; font-family: "Pixelify Sans", Arial, sans-serif; }
 .trilha-barra { display: block; height: 10px; margin: 8px auto 0; max-width: 320px; background: rgba(255, 255, 255, 0.12); border-radius: 6px; overflow: hidden; }
 .trilha-barra > span { display: block; height: 100%; background: #35c46a; }
+.trilha-janela { overflow: hidden; }
+.trilha-faixa { display: flex; align-items: flex-start; transition: transform 0.45s ease; }
+.trilha-pagina { flex: 0 0 100%; min-width: 0; }
+.trilha-controles { display: flex; align-items: center; justify-content: center; gap: 20px; margin-top: 12px; }
+.trilha-seta { display: grid; place-items: center; width: 44px; height: 40px; padding: 2px; border: 1px solid rgb(145, 12, 185); border-radius: 8px; background: rgba(20, 0, 28, 0.8); cursor: pointer; transition: transform 0.2s, filter 0.2s; }
+.trilha-seta img { display: block; width: 36px; height: 18px; object-fit: contain; }
+.trilha-seta:hover:not(:disabled), .trilha-seta:focus-visible { transform: scale(1.08); filter: brightness(1.25); }
+.trilha-seta:disabled { cursor: default; opacity: 0.4; }
+.trilha-indicador { min-width: 64px; color: #e6d6ee; font-family: "ArcadeClassic", Arial, sans-serif; font-size: 15px; text-align: center; }
 
 .trilha-linha { stroke: rgba(145, 12, 185, 0.55); stroke-width: 4; stroke-dasharray: 8 8; }
 .trilha-linha.done { stroke: #35c46a; stroke-dasharray: none; }
@@ -138,6 +177,7 @@ a.node { cursor: pointer; }
 a.node:hover rect, a.node:focus rect { filter: brightness(1.35); }
 @keyframes trilha-pulso { 50% { stroke-width: 7; } }
 @media (prefers-reduced-motion: reduce) { .node.atual rect { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .trilha-faixa { transition: none; } }
 
 /* ---------- Admin: cartões do painel ---------- */
 .adm-sub { color: #d9c3e3; text-align: center; margin: 0 0 24px; font-family: "Pixelify Sans", Arial, sans-serif; }

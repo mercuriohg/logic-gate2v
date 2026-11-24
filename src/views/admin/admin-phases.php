@@ -19,6 +19,13 @@ foreach (($editar['portas'] ?? []) as $p) {
 $v = static fn(string $campo, mixed $padrao = '') => Http::e($editar[$campo] ?? $padrao);
 $proximaOrdem = $fases ? ((int) end($fases)['ordem'] + 1) : 1;
 $nomeDificuldade = ['facil' => 'Fácil', 'medio' => 'Média', 'dificil' => 'Difícil'];
+$entradasQuantidade = (int) ($editar['entradas_quantidade'] ?? 2);
+$caixasQuantidade = (int) ($editar['caixas_quantidade'] ?? 1);
+$conexoes = $editar['conexoes'] ?? PhaseModel::defaultCircuitConfig($entradasQuantidade, $caixasQuantidade);
+$conexoesJson = json_encode(
+    $conexoes,
+    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
+);
 ?>
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -26,7 +33,7 @@ $nomeDificuldade = ['facil' => 'Fácil', 'medio' => 'Média', 'dificil' => 'Dif�
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administrador - Fases</title>
-    <link rel="stylesheet" href="/assets/css/style.css">
+    <link rel="stylesheet" href="/assets/css/style.css?v=7">
 </head>
 <body>
     <?php include __DIR__ . '/../components/header.php'; ?>
@@ -62,15 +69,23 @@ $nomeDificuldade = ['facil' => 'Fácil', 'medio' => 'Média', 'dificil' => 'Dif�
 
                 <textarea name="enunciado" placeholder="Enunciado do desafio" class="form-control" rows="4" required><?= $v('enunciado') ?></textarea>
 
-                <p class="fase-objetivo">Saída-alvo de todas as fases: <strong>1</strong></p>
+                <label for="objetivo">Saída esperada</label>
+                <select id="objetivo" name="objetivo" class="form-control" required>
+                    <option value="0" <?= (int) ($editar['objetivo'] ?? 1) === 0 ? 'selected' : '' ?>>0</option>
+                    <option value="1" <?= (int) ($editar['objetivo'] ?? 1) === 1 ? 'selected' : '' ?>>1</option>
+                </select>
 
                 <label for="entradas-quantidade">Quantidade de entradas (1 a 8)</label>
                 <input id="entradas-quantidade" type="number" name="entradas_quantidade" class="form-control"
-                       min="1" max="8" required value="<?= (int) ($editar['entradas_quantidade'] ?? 2) ?>">
+                       min="1" max="8" required value="<?= $entradasQuantidade ?>">
                 <label for="entradas-iniciais">Estados iniciais (um 0 ou 1 para cada entrada, na ordem)</label>
                 <input id="entradas-iniciais" type="text" name="entradas_iniciais" class="form-control"
                        inputmode="numeric" pattern="[01]{1,8}" maxlength="8" required
                        value="<?= Http::e($editar['entradas_iniciais'] ?? '00') ?>">
+
+                <label for="caixas-quantidade">Caixas do circuito (1 a <?= PhaseModel::MAX_CIRCUIT_SLOTS ?>)</label>
+                <input id="caixas-quantidade" type="number" name="caixas_quantidade" class="form-control"
+                       min="1" max="<?= PhaseModel::MAX_CIRCUIT_SLOTS ?>" required value="<?= $caixasQuantidade ?>">
 
                 <input type="number" name="xp_recompensa" placeholder="XP da fase" class="form-control" min="0" required
                        value="<?= (int) ($editar['xp_recompensa'] ?? 50) ?>">
@@ -83,9 +98,20 @@ $nomeDificuldade = ['facil' => 'Fácil', 'medio' => 'Média', 'dificil' => 'Dif�
                         <label class="gate-qty">
                             <span><?= Http::e($porta['nome']) ?></span>
                             <input type="number" name="portas[<?= (int) $porta['id'] ?>]" min="0" max="99"
+                                   data-gate-stock
                                    class="form-control" value="<?= $qtd[(int) $porta['id']] ?? 0 ?>">
                         </label>
                     <?php endforeach; ?>
+                </fieldset>
+
+                <fieldset class="circuit-config-fieldset">
+                    <legend>Conexões do circuito</legend>
+                    <p class="circuit-config-intro">As caixas ficam em coluna, na ordem indicada. Cada uma pode receber sinais das entradas ou de caixas anteriores; a saída final pode usar qualquer entrada ou caixa.</p>
+                    <div id="circuit-connection-editor"
+                         data-input-count="<?= $entradasQuantidade ?>"
+                         data-slot-count="<?= $caixasQuantidade ?>"
+                         data-config="<?= Http::e($conexoesJson) ?>"></div>
+                    <input type="hidden" name="conexoes_json" id="conexoes-json" value="<?= Http::e($conexoesJson) ?>">
                 </fieldset>
 
                 <button type="submit" class="btn-admin"><?= $editar ? 'Salvar alterações' : '+ Adicionar Fase' ?></button>
@@ -95,11 +121,11 @@ $nomeDificuldade = ['facil' => 'Fácil', 'medio' => 'Média', 'dificil' => 'Dif�
 
         <table class="admin-table">
             <thead>
-                <tr><th>Ordem</th><th>Nome</th><th>Dificuldade</th><th>Entradas</th><th>Obj.</th><th>XP</th><th>Pontos</th><th>Ações</th></tr>
+                <tr><th>Ordem</th><th>Nome</th><th>Dificuldade</th><th>Entradas</th><th>Caixas</th><th>Saída</th><th>XP</th><th>Pontos</th><th>Ações</th></tr>
             </thead>
             <tbody>
                 <?php if (!$fases): ?>
-                    <tr><td colspan="8">Nenhuma fase cadastrada ainda.</td></tr>
+                    <tr><td colspan="9">Nenhuma fase cadastrada ainda.</td></tr>
                 <?php endif; ?>
                 <?php foreach ($fases as $f): ?>
                     <tr>
@@ -107,7 +133,8 @@ $nomeDificuldade = ['facil' => 'Fácil', 'medio' => 'Média', 'dificil' => 'Dif�
                         <td><?= Http::e($f['nome']) ?></td>
                         <td><?= Http::e($nomeDificuldade[$f['dificuldade']] ?? $f['dificuldade']) ?></td>
                         <td><?= (int) $f['entradas_quantidade'] ?></td>
-                        <td>1</td>
+                        <td><?= (int) $f['caixas_quantidade'] ?></td>
+                        <td><?= (int) $f['objetivo'] ?></td>
                         <td><?= (int) $f['xp_recompensa'] ?></td>
                         <td><?= (int) $f['pontos_recompensa'] ?></td>
                         <td class="admin-actions">
@@ -132,5 +159,6 @@ $nomeDificuldade = ['facil' => 'Fácil', 'medio' => 'Média', 'dificil' => 'Dif�
         </div>
     </main>
     <?php include __DIR__ . '/../components/footer.php'; ?>
+    <script src="/assets/js/AdminCircuitConfig.js?v=1" defer></script>
 </body>
 </html>

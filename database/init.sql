@@ -75,6 +75,8 @@ CREATE TABLE fase (
     objetivo TINYINT NOT NULL DEFAULT 1,
     entradas_quantidade TINYINT UNSIGNED NOT NULL DEFAULT 2,
     entradas_iniciais VARCHAR(8) NOT NULL DEFAULT '00',
+    caixas_quantidade TINYINT UNSIGNED NOT NULL DEFAULT 1,
+    conexoes_json TEXT NULL,
     xp_recompensa INT NOT NULL DEFAULT 0,
     pontos_recompensa INT NOT NULL DEFAULT 0,
     admin_id INT NOT NULL,

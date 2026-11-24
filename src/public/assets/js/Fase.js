@@ -15,7 +15,12 @@
   const config = JSON.parse(configElement.textContent);
 
   if (!window.CircuitLogic || !Array.isArray(config.initialInputs) ||
-      typeof config.csrf !== "string" || !Array.isArray(config.gates)) {
+      typeof config.csrf !== "string" || !Array.isArray(config.gates) ||
+      ![0, 1].includes(config.expectedOutput) ||
+      !Number.isInteger(config.slotCount) || config.slotCount < 1 || config.slotCount > 16 ||
+      !config.connections || !Array.isArray(config.connections.slots) ||
+      config.connections.slots.length !== config.slotCount ||
+      typeof config.connections.output !== "string") {
     throw new Error("A configuração do simulador está incompleta.");
   }
 
@@ -30,17 +35,17 @@
   }
 
   const gateDefinitions = config.gates.map(({ type, quantity }) => ({ type, quantity: Number(quantity) }));
-  const activeTypes = [];
+  const activeTypes = Array(config.slotCount).fill(null);
+  let selectedType = null;
   let gates = [];
   let connections = [];
   const pinElements = new Map();
   const inputPinElements = new Map();
   const gateElements = new Map();
-  const baseBoardHeight = Math.max(
-    440,
-    Math.min(680, Math.round(window.innerHeight * 0.56)),
-    100 + inputs.length * 68
-  );
+  const rowCount = Math.max(inputs.length, config.slotCount);
+  const rowHeight = 112;
+  const firstRowTop = 42;
+  const baseBoardHeight = Math.max(480, firstRowTop + rowCount * rowHeight + 48);
   board.style.height = `${baseBoardHeight}px`;
   const ledEndpoint = { kind: "led", id: "led", pin: 0 };
   const ledInput = led.querySelector(".circuit-pin-input");
@@ -68,7 +73,7 @@
   function renderInput(input, index) {
     const card = document.createElement("div");
     card.className = "circuit-input";
-    card.style.top = `${Math.max(28, Math.round(baseBoardHeight / 2 - inputs.length * 34 + index * 68))}px`;
+    card.style.top = `${firstRowTop + index * rowHeight + 14}px`;
 
     const label = document.createElement("span");
     label.className = "circuit-input-label";
@@ -98,116 +103,162 @@
     inputContainer.append(card);
   }
 
-  function renderGate(gate, index) {
+  function renderSlot(index) {
+    const type = activeTypes[index];
+    const id = `slot-${index + 1}`;
     const card = document.createElement("article");
-    card.className = "circuit-gate";
-    card.style.left = `${190 + index * 150}px`;
-    card.style.top = `${Math.round((baseBoardHeight - 100) / 2)}px`;
+    card.className = `circuit-slot${type ? " preenchida" : " vazia"}`;
+    card.style.top = `${firstRowTop + index * rowHeight}px`;
+    card.setAttribute("aria-label", type ? `Caixa ${index + 1}, porta ${type}` : `Caixa ${index + 1}, vazia`);
+    card.setAttribute("role", "group");
 
-    const header = document.createElement("div");
-    header.className = "circuit-gate-head";
-    const title = document.createElement("strong");
-    title.className = "circuit-gate-title";
-    title.textContent = gate.type;
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "circuit-gate-remove";
-    remove.textContent = "×";
-    remove.setAttribute("aria-label", `Remover porta ${gate.type} do circuito`);
-    remove.addEventListener("click", () => removeGate(index));
-    header.append(title, remove);
-
-    const body = document.createElement("div");
-    body.className = "circuit-gate-body";
-    const gateInputs = document.createElement("div");
-    gateInputs.className = "circuit-gate-inputs";
-    for (let pin = 0; pin < window.CircuitLogic.gates[gate.type].inputs; pin += 1) {
-      gateInputs.append(makePin(
-        { kind: "gate", id: gate.id, pin },
+    const inputPins = document.createElement("div");
+    inputPins.className = "circuit-slot-inputs";
+    const inputCount = type ? window.CircuitLogic.gates[type].inputs : 2;
+    for (let pin = 0; pin < inputCount; pin += 1) {
+      inputPins.append(makePin(
+        { kind: "gate", id, pin },
         "input",
-        `Entrada ${pin + 1} da porta ${gate.type}`
+        `Entrada ${pin + 1} da caixa ${index + 1}`
       ));
     }
-    const symbol = document.createElement("span");
-    symbol.className = "circuit-gate-symbol";
-    symbol.textContent = window.CircuitLogic.gates[gate.type].symbol;
-    const output = document.createElement("span");
-    output.className = "circuit-gate-value";
-    output.dataset.outputValue = gate.id;
-    output.textContent = "?";
-    body.append(
-      gateInputs,
-      symbol,
-      output,
-      makePin({ kind: "gate", id: gate.id }, "output", `Saída da porta ${gate.type}`)
+
+    const place = document.createElement("button");
+    place.type = "button";
+    place.className = "circuit-slot-place";
+    place.setAttribute(
+      "aria-label",
+      type ? `Trocar a porta da caixa ${index + 1}` : `Inserir porta na caixa ${index + 1}`
     );
-    card.append(header, body);
+    place.addEventListener("click", () => fillSlot(index));
+
+    const label = document.createElement("span");
+    label.className = "circuit-slot-label";
+    label.textContent = type || `CAIXA ${index + 1}`;
+    place.append(label);
+
+    if (type) {
+      const image = document.createElement("img");
+      image.className = "circuit-slot-image";
+      image.src = gateImage(type);
+      image.alt = `Porta ${type}`;
+      const output = document.createElement("span");
+      output.className = "circuit-gate-value";
+      output.dataset.outputValue = id;
+      output.textContent = "?";
+      place.append(image, output);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "circuit-gate-remove";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", `Remover porta ${type} da caixa ${index + 1}`);
+      remove.addEventListener("click", (event) => {
+        event.stopPropagation();
+        removeGate(index);
+      });
+      card.append(inputPins, place, remove);
+      gateElements.set(id, card);
+    } else {
+      card.append(inputPins, place);
+    }
+
+    card.append(makePin(
+      { kind: "gate", id },
+      "output",
+      `Saída da caixa ${index + 1}`
+    ));
     gateContainer.append(card);
-    gateElements.set(gate.id, card);
+  }
+
+  function gateImage(type) {
+    return `/assets/img/${type.toLowerCase() === "xor" ? "xor2" : type.toLowerCase()}.png`;
   }
 
   function renderGateSummary() {
     gateSummary.replaceChildren();
-    [...config.gates]
-      .sort((a, b) => window.CircuitLogic.gateOrder.indexOf(a.type) - window.CircuitLogic.gateOrder.indexOf(b.type))
-      .forEach(({ type, quantity }) => {
-      if (Number(quantity) < 1) return;
+    window.CircuitLogic.gateOrder.forEach((type) => {
+      const quantity = gateDefinitions
+        .filter((definition) => definition.type === type)
+        .reduce((total, definition) => total + definition.quantity, 0);
       const used = activeTypes.filter((activeType) => activeType === type).length;
+      const remaining = quantity - used;
       const item = document.createElement("button");
       item.type = "button";
-      item.className = "gate-circuit-item";
-      item.disabled = used >= Number(quantity);
-      item.setAttribute("aria-label", `Adicionar porta ${type}; ${Number(quantity) - used} disponíveis`);
+      item.className = `gate-circuit-item${selectedType === type ? " selecionada" : ""}`;
+      item.disabled = remaining <= 0;
+      item.setAttribute("aria-pressed", String(selectedType === type));
+      item.setAttribute("aria-label", `Selecionar porta ${type}; ${remaining} disponíveis`);
       const title = document.createElement("strong");
       title.textContent = type;
       const image = document.createElement("img");
       image.className = "gate-circuit-image";
-      image.src = `/assets/img/${type.toLowerCase() === "xor" ? "xor2" : type.toLowerCase()}.png`;
-      image.alt = "";
+      image.src = gateImage(type);
+      image.alt = `Desenho da porta ${type}`;
       const count = document.createElement("span");
-      count.textContent = `${used} / ${quantity} no circuito`;
+      count.textContent = `${remaining} disponíveis`;
       item.append(title, image, count);
-      item.addEventListener("click", () => addGate(type));
+      item.addEventListener("click", () => selectGate(type));
       gateSummary.append(item);
     });
-    if (!gateDefinitions.some(({ quantity }) => quantity > 0)) {
-      const info = document.createElement("p");
-      info.className = "circuit-no-gates";
-      info.textContent = "Esta fase conecta uma entrada diretamente ao LED.";
-      gateSummary.append(info);
-    }
   }
 
   function updateCircuit() {
-    const circuit = window.CircuitLogic.buildConfiguredCircuit(inputs, gateDefinitions, activeTypes);
+    const circuit = window.CircuitLogic.buildSlottedCircuit(
+      inputs,
+      gateDefinitions,
+      activeTypes,
+      config.connections
+    );
     gates = circuit.gates;
     connections = circuit.connections;
-    board.style.width = `${Math.max(760, 420 + gates.length * 150)}px`;
     pinElements.clear();
     inputPinElements.forEach((pin, key) => pinElements.set(key, pin));
     pinElements.set(endpointKey(ledEndpoint, "input"), ledInput);
     gateElements.clear();
     gateContainer.replaceChildren();
-    gates.forEach(renderGate);
+    activeTypes.forEach((type, index) => renderSlot(index));
+    const outputMatch = /^(input|slot)-(\d+)$/.exec(config.connections.output);
+    if (!outputMatch) {
+      throw new Error("A conexão da saída final está inválida.");
+    }
+    const outputTop = firstRowTop + (Number(outputMatch[2]) - 1) * rowHeight +
+      (outputMatch[1] === "slot" ? 8 : 7);
+    led.style.top = `${outputTop}px`;
     renderGateSummary();
     renderWires();
     evaluateCircuit();
   }
 
-  function addGate(type) {
-    const configured = gateDefinitions.find((definition) => definition.type === type);
-    const used = activeTypes.filter((activeType) => activeType === type).length;
-    if (!configured || used >= configured.quantity) {
-      setStatus(`Não há mais portas ${type} disponíveis nesta fase.`, "error");
+  function selectGate(type) {
+    selectedType = type;
+    renderGateSummary();
+    setStatus(`Porta ${type} selecionada. Clique em uma caixa vazia para inseri-la.`);
+  }
+
+  function fillSlot(index) {
+    if (!selectedType) {
+      setStatus("Selecione uma porta na barra inferior primeiro.", "error");
       return;
     }
-    activeTypes.push(type);
+    const existing = activeTypes[index];
+    if (existing === selectedType) {
+      setStatus(`A porta ${selectedType} já está nesta caixa.`);
+      return;
+    }
+    const configured = gateDefinitions.find((definition) => definition.type === selectedType);
+    const used = activeTypes.filter((activeType) => activeType === selectedType).length;
+    if (!configured || used >= configured.quantity) {
+      setStatus(`Não há mais portas ${selectedType} disponíveis nesta fase.`, "error");
+      return;
+    }
+    activeTypes[index] = selectedType;
     updateCircuit();
-    setStatus(`Porta ${type} adicionada. Saídas e conexões do circuito atualizadas.`);
+    setStatus(`Porta ${selectedType} inserida na caixa ${index + 1}.`);
   }
 
   function removeGate(index) {
-    const [type] = activeTypes.splice(index, 1);
+    const type = activeTypes[index];
+    activeTypes[index] = null;
     updateCircuit();
     setStatus(`Porta ${type} removida e devolvida à faixa de componentes.`);
   }
@@ -224,21 +275,35 @@
   function renderWires() {
     wireLayer.setAttribute("viewBox", `0 0 ${board.clientWidth} ${board.clientHeight}`);
     wireLayer.replaceChildren();
-    connections.forEach((connection) => {
+    const displayedConnections = [];
+    config.connections.slots.forEach((slot, index) => {
+      const type = activeTypes[index];
+      const inputCount = type ? window.CircuitLogic.gates[type].inputs : 2;
+      for (let pin = 0; pin < inputCount; pin += 1) {
+        const source = slot[`input${pin + 1}`];
+        const kind = source.startsWith("input-") ? "input" : "gate";
+        displayedConnections.push({
+          source: { kind, id: source },
+          target: { kind: "gate", id: `slot-${index + 1}`, pin },
+        });
+      }
+    });
+    const outputKind = config.connections.output.startsWith("input-") ? "input" : "gate";
+    displayedConnections.push({
+      source: { kind: outputKind, id: config.connections.output },
+      target: { kind: "led", id: "led", pin: 0 },
+    });
+
+    displayedConnections.forEach((connection) => {
       const from = pinElements.get(endpointKey(connection.source, "output"));
       const to = pinElements.get(endpointKey(connection.target, "input"));
       if (!from || !to) {
-        console.error(`Não foi possível renderizar a conexão ${connection.id}.`);
         return;
       }
       const start = pinCenter(from);
       const end = pinCenter(to);
-      const curve = Math.max(40, Math.abs(end.x - start.x) / 2);
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute(
-        "d",
-        `M ${start.x} ${start.y} C ${start.x + curve} ${start.y}, ${end.x - curve} ${end.y}, ${end.x} ${end.y}`
-      );
+      path.setAttribute("d", `M ${start.x} ${start.y} L ${end.x} ${end.y}`);
       path.setAttribute("class", "circuit-wire");
       wireLayer.append(path);
     });
@@ -285,7 +350,10 @@
       return;
     }
     if (!data.acertou) {
-      setStatus(`O LED recebeu ${output}; o objetivo é 1. Tentativas: ${data.tentativas}.`, "error");
+      setStatus(
+        `O LED recebeu ${output}; a saída esperada é ${config.expectedOutput}. Tentativas: ${data.tentativas}.`,
+        "error"
+      );
       return;
     }
 

@@ -185,7 +185,15 @@ O simulador usa a quantidade e os valores iniciais das entradas definidos em cad
 Get-Content database/migracao-simulador.sql | docker compose exec -T mysql mysql -uroot -proot_password
 ```
 
-Configure esses dados em **Administração → Fases**. A quantidade permitida é de 1 a 8 entradas; os valores iniciais devem informar um `0` ou `1` por entrada, na ordem (por exemplo, `01`). As portas e quantidades configuradas pelo admin formam um circuito em série que é montado e conectado automaticamente. A saída-alvo é sempre `1`.
+Configure esses dados em **Administração → Fases**. A quantidade permitida é de 1 a 8 entradas; os valores iniciais devem informar um `0` ou `1` por entrada, na ordem (por exemplo, `01`).
+
+Para adicionar caixas, conexões configuráveis e saída-alvo a um banco existente, aplique também:
+
+```powershell
+Get-Content database/migracao-configuracao-circuitos.sql | docker compose exec -T mysql mysql -uroot -proot_password
+```
+
+No cadastro da fase, defina a quantidade de caixas, as portas disponíveis e de onde vem cada entrada de cada caixa. Cada caixa só pode receber sinais das entradas ou de caixas anteriores, mantendo o circuito sem ciclos.
 
 Em bancos existentes, ajuste o alvo das fases uma única vez:
 
@@ -205,11 +213,11 @@ node --test tests/LogicaCircuito.test.js
 - **Cadastro** (`/cadastro`): valida os campos, a confirmação de senha (que **não** é salva) e se usuário/e-mail já existem. Senha com `password_hash`. Depois do cadastro o jogador já entra logado.
 - **Perfil** (`/profile`): nome, nível, XP, pontos, fases concluídas e tempo médio por fase, tudo vindo do banco.
 - **Ranking** (`/ranking`): soma dos pontos das fases concluídas (desempate por XP).
-- **Fases** (`/fase?id=N`): enunciado, objetivo 1 e portas definidas para o circuito. Concluir uma fase libera a próxima (pela `ordem`).
-- **Simulador**: na tela da fase, as portas selecionadas pelo admin e suas conexões são montadas automaticamente. O jogador altera as entradas; o botão **TEST** propaga os sinais pelo circuito e envia ao backend somente a saída calculada. **Restaurar entradas** repõe os valores iniciais.
+- **Fases** (`/fase?id=N`): enunciado, saída esperada e circuito definido pelo admin. Concluir uma fase libera a próxima (pela `ordem`).
+- **Simulador**: o jogador seleciona uma porta na barra inferior e a coloca em uma das caixas vazias. O circuito usa as conexões predefinidas pelo admin; o botão **TESTAR** calcula a saída real. **Restaurar entradas** repõe os valores iniciais.
 - **Painel admin** (`/admin`): 4 cartões que levam a:
   - **Usuários** (`/admin/users`): tabela com exclusão;
-  - **Fases** (`/admin/phases`): criar, editar e excluir (nome, ordem, dificuldade, enunciado, entradas, XP, pontos e **quais portas e quantas de cada**; saída-alvo fixa em 1);
+  - **Fases** (`/admin/phases`): criar, editar e excluir (nome, ordem, dificuldade, enunciado, entradas, caixas, conexões, saída esperada, XP, pontos e **quais portas e quantas de cada**);
   - **Ranking** (`/admin/ranking`): tabela com posição, nível, XP, pontos e fases concluídas de cada jogador;
   - **Estatísticas** (`/admin/stats`): jogadores ativos agora (últimos 5 min), pontos distribuídos, tempo médio e total no puzzle, e uma tabela por fase (quantos jogaram/concluíram, tentativas e tempo médio).
 - **Tempo no puzzle**: começa a contar quando o jogador abre a fase e é gravado ao concluir (abrir a fase de novo reinicia a contagem; cada fase conta no máximo 1 hora, para uma aba esquecida aberta não distorcer a média).
@@ -220,10 +228,10 @@ node --test tests/LogicaCircuito.test.js
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/api/fases` | mapa de fases do jogador logado |
-| GET | `/api/fase?id=1` | enunciado, objetivo e portas da fase (se desbloqueada) |
+| GET | `/api/fase?id=1` | enunciado, saída esperada, caixas, conexões e portas da fase (se desbloqueada) |
 | POST | `/api/fase/tentativa` | campos `id`, `saida` (0 ou 1) e `csrf_token` |
 
-Na tela da fase, o simulador calcula a saída a partir das conexões geradas pelas portas configuradas pelo admin antes de chamar a API de tentativa. O alvo fixo é `1`; quando o LED recebe `1`, o backend conclui a fase **uma única vez**: soma XP e pontos, recalcula o nível e libera a próxima fase.
+Na tela da fase, o simulador calcula a saída a partir das caixas preenchidas e das conexões configuradas pelo admin antes de chamar a API de tentativa. Quando o LED recebe a saída esperada (`0` ou `1`), o backend conclui a fase **uma única vez**: soma XP e pontos, recalcula o nível e libera a próxima fase.
 
 Com `APP_ENV=dev` (já definido no `docker-compose.yml`) a tela da fase mostra botões para simular a saída e testar o backend. **Remova `APP_ENV` em produção.**
 

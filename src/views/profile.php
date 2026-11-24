@@ -81,7 +81,7 @@ if (is_numeric($averageTimeSeconds) && (float) $averageTimeSeconds >= 0) {
                 <h2 id="progress-title">Continue evoluindo</h2>
                 <p>Complete novas fases para aumentar sua pontuação e acumular XP.</p>
             </div>
-            <a class="profile-primary-action" href="/fase">Jogar agora</a>
+            <a class="profile-primary-action" href="/">Jogar agora</a>
         </section>
     </main>
 </body>
