@@ -24,6 +24,7 @@ $erro = Session::flash('admin_error');
         <?php if ($ok): ?><p class="flash flash-ok"><?= Http::e($ok) ?></p><?php endif; ?>
         <?php if ($erro): ?><p class="flash flash-erro"><?= Http::e($erro) ?></p><?php endif; ?>
 
+        <div class="admin-tabela-wrap" tabindex="0" aria-label="Tabela de usuários com rolagem horizontal">
         <table class="admin-table">
             <thead>
                 <tr><th>ID</th><th>Usuário</th><th>E-mail</th><th>Nível</th><th>XP</th><th>Ações</th></tr>
@@ -51,6 +52,7 @@ $erro = Session::flash('admin_error');
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
 
         <div class="admin-options">
             <div class="box-admin"><a href="/admin/phases" class="btn-admin">Fases</a></div>

@@ -19,7 +19,7 @@ $ranking = AdminController::rankingPageData()['ranking'];
         <h2>Ranking de cada jogador</h2>
         <div class="adm-sub">Ordenado por pontuação (desempate por XP)</div>
 
-        <div class="admin-tabela-wrap">
+        <div class="admin-tabela-wrap" tabindex="0" aria-label="Ranking com rolagem horizontal">
         <table class="admin-table">
             <thead>
                 <tr><th>Pos.</th><th>Usuário</th><th>Nível</th><th>XP</th><th>Pontos</th><th>Fases concluídas</th></tr>

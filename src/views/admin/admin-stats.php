@@ -48,7 +48,7 @@ $nomeDificuldade = ['facil' => 'Fácil', 'medio' => 'Média', 'dificil' => 'Dif�
         </div>
 
         <h3 class="adm-titulo-tabela">Por fase</h3>
-        <div class="admin-tabela-wrap">
+        <div class="admin-tabela-wrap" tabindex="0" aria-label="Estatísticas por fase com rolagem horizontal">
         <table class="admin-table">
             <thead>
                 <tr><th>Fase</th><th>Dificuldade</th><th>Jogadores</th><th>Concluíram</th><th>Tentativas (média)</th><th>Tempo médio</th></tr>

@@ -119,7 +119,8 @@ $conexoesJson = json_encode(
             </form>
         </div>
 
-        <table class="admin-table">
+        <div class="admin-tabela-wrap" tabindex="0" aria-label="Tabela de fases com rolagem horizontal">
+        <table class="admin-table admin-table-fases">
             <thead>
                 <tr><th>Ordem</th><th>Nome</th><th>Dificuldade</th><th>Entradas</th><th>Caixas</th><th>Saída</th><th>XP</th><th>Pontos</th><th>Ações</th></tr>
             </thead>
@@ -150,6 +151,7 @@ $conexoesJson = json_encode(
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
 
         <div class="admin-options">
             <div class="box-admin"><a href="/admin/users" class="btn-admin">Gerenciar Usuários</a></div>
