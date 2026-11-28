@@ -43,14 +43,14 @@ Na raiz do projeto, execute:
 docker compose up --build
 ```
 
-Esse comando irá criar o container PHP/Apache e expor a aplicação na porta 8080.
+Esse comando irá criar o container PHP/Apache e expor a aplicação na porta 8082.
 
 ### 3) Acesse no navegador
 
 Depois que o container subir corretamente, abra no navegador:
 
 ```text
-http://localhost:8080
+http://localhost:8082
 ```
 
 A página inicial da aplicação será carregada pelo roteamento principal.
@@ -70,7 +70,7 @@ O projeto usa roteamento dentro da pasta `src/public/index.php`. As principais r
 Exemplo:
 
 ```text
-http://localhost:8080/login
+http://localhost:8082/login
 ```
 
 ## 📁 Estrutura principal
@@ -109,8 +109,8 @@ docker compose up
 ## ⚠️ Observações importantes
 
 - O projeto foi configurado para rodar via Docker em PHP + Apache.
-- A porta 8080 é a usada pelo sistema no host.
-- Se a porta 8080 estiver ocupada, ajuste o arquivo `docker-compose.yml`.
+- A porta 8082 é a usada pelo sistema no host.
+- Se a porta 8082 estiver ocupada, ajuste o arquivo `docker-compose.yml`.
 - O arquivo `database/init.sql` indica a estrutura do banco MySQL esperada para o sistema.
 - Caso o banco não esteja configurado ainda, a aplicação pode exigir ajustes adicionais na conexão de dados.
 
