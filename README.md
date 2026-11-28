@@ -25,14 +25,14 @@ Antes de rodar o projeto, certifique-se de ter instalado:
 Abra o terminal e execute:
 
 ```bash
-git clone https://github.com/mercuriohg/logic-gate.git
-cd logic-gate
+git clone https://github.com/mercuriohg/logic-gate2v.git
+cd logic-gate2v
 ```
 
 Se o projeto já estiver em sua máquina, basta entrar na pasta:
 
 ```bash
-cd /caminho/para/logic-gate
+cd /caminho/para/logic-gate2v
 ```
 
 ### 2) Inicie o ambiente com Docker
